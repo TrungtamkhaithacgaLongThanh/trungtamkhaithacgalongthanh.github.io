@@ -215,13 +215,13 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 // tham số cầu (từ danh sách PBB qua ?n=&min=&max=&id=&model=); mặc định là cầu 3 ống mẫu
 const Q=new URLSearchParams(location.search),NT=Q.get('n')==='2'?2:3,RMIN=+Q.get('min')||0,RMAX=+Q.get('max')||0;
 // Kích thước chế tạo các model cầu ống lồng tại Long Thành (file LTIA-PBB-KICH THUOC MODEL-20261220, mm → m).
-// Chung mọi model: rotunda dài × rộng 2,9515 × 2,64, cột rotunda cao 3,98 (mặt đất → đỉnh mặt bích, theo anh Andy); cabin 3,219 × 3,608 × 3,204;
+// Chung mọi model: rotunda dài × rộng 2,9515 × 2,64, cột rotunda cao 3,98 tính từ mặt móng (chân đế); sàn rotunda cách mặt móng 5,1 (theo anh Andy); cabin 3,219 × 3,608 × 3,204;
 //  ống A rộng × cao 1,75 × 2,396; ống B 2,134 × 2,755; ống C 2,518 × 3,094 (cầu 2 ống: ống ngoài dùng tiết diện ống B).
 // Chiều dài từng ống theo model (A/B/C, m):
 const DIM={'A2-383':[18.393,18.274],'A3-340':[12.598,11.513,12.449],'A3-386':[14.123,13.038,13.974],'A3-404':[14.733,13.648,14.584],
  'A3-422':[15.343,14.258,15.194],'A3-431':[15.648,14.563,15.499],'A3-456':[16.868,15.783,16.719]};
 const MCODE=((Q.get('model')||'').match(/A[23]-\d{3}/i)||[''])[0].toUpperCase()||(NT===3?'A3-431':'A2-383');
-const COL=3.98,H0=COL+.54,RR=1.32,RHT=2.8,SS=RMIN&&RMAX>RMIN?(RMAX-RMIN)/(NT-1):(NT===3?10.3:13);
+const BASE=.4,COL=3.98,H0=BASE+5.1,RR=1.32,RHT=2.8,SS=RMIN&&RMAX>RMIN?(RMAX-RMIN)/(NT-1):(NT===3?10.3:13);
 // model không có trong bảng: suy theo hành trình s (3 ống: C=s+5,196, B=C−0,936, A=B+1,085; 2 ống: C=s+5,274, A=C+0,119; LB của cầu 2 ống chỉ dùng nội bộ)
 const DL=DIM[MCODE]&&DIM[MCODE].length===NT?DIM[MCODE]:null;
 const LC=DL?DL[NT-1]:+(NT===3?SS+5.196:SS+5.274).toFixed(3),
@@ -244,7 +244,8 @@ const pitch=new THREE.Group();pitch.position.set(0,H0,0);slew.add(pitch);
 
 // ---------- 1. ROTUNDA ----------
 const REF='ref';
-C(root,REF,'*',.36,H0-.55,M.wall,0,(H0-.55)/2,0,'y','Cột đỡ rotunda (tham khảo)',32);
+C(root,REF,'*',.36,COL,M.wall,0,BASE+COL/2,0,'y','Cột đỡ rotunda (cao 3,98 m từ mặt móng)',32);
+{const y0=BASE+COL,y1=H0-.66;if(y1-y0>.02){C(root,REF,'*',.36,.06,M.steel,0,y0,0,'y','Mặt bích đỉnh cột 3,98 m',32);C(root,'1-1','P',.46,y1-y0,M.steel,0,(y0+y1)/2,0,'y','Bệ đỡ ổ quay rotunda (đầu cột)',32)}}
 for(const a of[0,1,2,3]){const f=B(root,REF,'*',.7,1.7,.05,M.steel,0,1.25,0,'Gân tăng cứng chân cột (tham khảo)');f.rotation.y=a*Math.PI/4;f.userData.base=f.position.clone()}
 C(root,'1-1','P',.62,.12,M.steel,0,H0-.6,0,'y','Mặt bích đỉnh cột',32);
 B(root,REF,'*',2.6,.4,2.6,M.conc,0,.2,0,'Móng (tham khảo)');
@@ -742,7 +743,8 @@ function infoHTML(){
  <tr><td>Ống A (dài × rộng × cao)</td><td>${fmt(LA)} × 1,75 × 2,396 m</td></tr>
  ${NT===3?`<tr><td>Ống B</td><td>${fmt(LB)} × 2,134 × 2,755 m</td></tr><tr><td>Ống C</td><td>${fmt(LC)} × 2,518 × 3,094 m</td></tr>`:`<tr><td>Ống C</td><td>${fmt(LC)} × 2,134 × 2,755 m</td></tr>`}
  <tr><td>Rotunda (dài × rộng)</td><td>2,952 × 2,64 m</td></tr>
- <tr><td>Cột rotunda cao</td><td>3,98 m → sàn rotunda ≈${fmt(H0)} m</td></tr>
+ <tr><td>Cột rotunda cao (từ mặt móng)</td><td>3,98 m</td></tr>
+ <tr><td>Sàn rotunda</td><td>cách mặt móng 5,1 m (≈${fmt(H0)} m so với mặt đất)</td></tr>
  <tr><td>Cabin (dài × rộng × cao)</td><td>3,219 × 3,608 × 3,204 m</td></tr>
  <tr><td>Cao độ sàn cabin</td><td>1,8 – 5,5 m</td></tr>
  <tr><td>Quay rotunda / xoay cabin</td><td>±87,5° / trái 90°, phải 30°</td></tr></table>
