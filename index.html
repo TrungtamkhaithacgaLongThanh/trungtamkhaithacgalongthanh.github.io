@@ -564,8 +564,8 @@ const omLink=(id,p)=>{const d=OM.docs[id];return `<a class="chip" href="${omUrl(
 
 /* ---------- search ---------- */
 function searchAll(q,sys){const s=nz(q);if(s.length<2)return[];const out=[];
-  if(!sys||sys==='bhs'){for(const d of D){if(d.n.includes(s))out.push({k:d.k,n:d.n,m:(TN[d.t]||d.t)+' · '+d.kh,go:()=>openDev(d)});if(out.length>400)break}
-    for(const e of EL)if(e.kk.includes(s)||nz(e.vn).includes(s)||nz(e.plc).includes(s))out.push({k:e.n,n:e.kk,m:'Thiết bị điện · '+e.model+(e.vn?' · '+e.vn:''),go:()=>openEl(e)})}
+  if(!sys||sys==='bhs'){const sd=new Set();for(const d of D){if(d.n.includes(s)||(d.el&&(nz(d.el.vn).includes(s)||nz(d.el.plc).includes(s)))){sd.add(d);out.push({k:d.k,n:d.n,m:(TN[d.t]||d.t)+' · '+d.kh+(d.el?' · kèm thông tin tủ điện':''),go:()=>openDev(d)})}if(out.length>400)break}
+    for(const e of EL)if(!e.dv&&(e.kk.includes(s)||nz(e.vn).includes(s)||nz(e.plc).includes(s)))out.push({k:e.n,n:e.kk,m:'Thiết bị điện · '+e.model+(e.vn?' · '+e.vn:''),go:()=>openEl(e)})}
   if(!sys||sys==='thang')for(const t of TH)if(nz(t.k).includes(s)||nz(t.type+t.area).includes(s))out.push({k:t.k,n:nz(t.k),m:t.type+' · '+t.side+' · '+t.area,go:()=>openTh(t)});
   if(!sys||sys==='hvac')for(const r of HV)if(nz(r.k).includes(s)||nz(r.mo||'').includes(s))out.push({k:r.k,n:nz(r.k),m:'HVAC · '+r.t+' · Tầng '+r.fl+(r.kv?' · '+r.kv:''),go:()=>openHv(r)});
   if(!sys||sys==='mahieu')for(const g of GT)if(nz(g.k).includes(s)||(s.length&&String(g.n)===s)||nz(g.zone+g.floor).includes(s))out.push({k:g.k,n:nz(g.k),m:'Gate · '+g.floor+' · '+g.zone,go:()=>openGt(g)});
@@ -583,7 +583,7 @@ function bindSearch(box,sys){const inp=box.querySelector('input'),sg=box.querySe
 }
 function nav(sys,fn){S.cur=fn;if(location.hash.slice(1)!==sys){S.skipReset=true;location.hash=sys}else render()}
 const openDev=d=>{S.tab='find';nav('bhs',{t:'dev',d})};
-const openEl=e=>{S.tab='find';nav('bhs',{t:'el',d:e})};
+const openEl=e=>{if(e.dv)return openDev(e.dv);S.tab='find';nav('bhs',{t:'el',d:e})};
 const openTh=t=>nav('thang',{t:'th',d:t});
 const openVd=v=>{S.atab='vdgs';nav('ase',{t:'vd',d:v})};
 const openPb=b=>{S.atab='pbb';S.pbsel='pbb-'+b.st+'l'+b.b;nav('ase',null)};
@@ -620,7 +620,7 @@ function devDetail(d){
   return `<div class="dhead" id="det"><h3>${esc(d.k)}</h3></div>${phPanel('dev:'+d.k)}
   ${om.length?`<div class="panel" style="margin-top:14px"><h4>Tài liệu O&amp;M cho ${esc(d.t)}</h4><div class="chips">${om.map(i=>omLink(i)).join('')}</div></div>`:''}
   <div class="panel" style="margin-top:14px"><h4>Vị trí trên bản vẽ · PLC ${esc(d.p)} (${esc(d.kh)})</h4><div id="vw1"></div><p class="note">Vị trí thiết bị được làm sáng và nhấp nháy trên bản vẽ: vòng đỏ là vị trí theo mã đọc được trên bản vẽ. Vòng xanh nét đứt là vị trí gần đúng theo vùng. Kéo để di chuyển, cuộn hoặc chụm hai ngón để phóng to.</p></div>
-  <div class="cards">${card('Nhận diện',id)}${card('Thông số kỹ thuật',sp)}${card('Số lượng',st)}${card('Bản vẽ',bv)}${card('Nguồn dữ liệu',src)}${card('Mô hình NWD',nwc)}</div>${npd}${npp}${alt}`}
+  <div class="cards">${card('Nhận diện',id)}${card('Thông số kỹ thuật',sp)}${card('Số lượng',st)}${card('Bản vẽ',bv)}${card('Nguồn dữ liệu',src)}${card('Mô hình NWD',nwc)}</div>${npd}${npp}${alt}${d.el?`<div class="panel" style="margin-top:14px"><h4>Thông tin tủ điện ${esc(d.el.n)} (danh sách tủ điện BHS)</h4>${elBody(d.el)}<p class="note">${elNote(d.el)} Bản vẽ bố trí tủ điện (EM) có trong danh sách bản vẽ ở mục Vị trí phía trên.</p></div>`:''}`}
 function elMaps(e){const am=/^(\d{4})\./.exec(e.plc||''),p=EP[e.n],list=[];
   if(p&&MI[p[0]])list.push({src:mapSrc(p[0]),title:'Bố trí tủ điện EM · '+MI[p[0]].title,mk:[p[1],p[2],p[3]]});
   (am?(MBY[am[1]]||[]):[]).filter(id=>MI[id]&&(!p||id!==p[0])).forEach(id=>list.push({src:mapSrc(id),title:MI[id].title,mk:null}));
@@ -630,6 +630,15 @@ function elNote(e){const p=EP[e.n];
   if(!p[3])return `Vòng đỏ nhấp nháy đánh dấu ký hiệu tủ ${esc(e.plc)} trên bản vẽ bố trí tủ điện (EM).`;
   const fl=p[0]>=201?'2':'trệt';
   return `Vòng xanh nét đứt là giao điểm lưới trục ${esc(e.loc)} theo danh mục tủ, vị trí gần đúng (tủ nằm sát giao điểm này).`+(e.fl==='3F'?' Tủ ở tầng 3; chưa có bản vẽ bố trí tủ tầng 3 nên vị trí lưới được chiếu lên mặt bằng tầng 2.':'')}
+function elBody(e){
+  const rel=[];const em=LIB.em||{};const fs=e.fl==='GF'?'GF-'+e.side:e.fl==='1F'?'1F':e.fl==='2F'?'2F-'+e.side:'';
+  if(em[fs]!=null)rel.push(['LIB:EM',em[fs],'Mặt bằng tủ EM · '+(FLN[e.fl]||e.fl)+' · '+(SDN[e.side]||e.side)]);
+  const pm=/PDP-(\d+)/.exec(e.n||'');if(e.model==='PDP'&&pm)rel.push(['LIB:PDP'+pm[1],null,'Bản vẽ tủ '+e.n]);
+  else if(e.fg&&/^BHS-PDP-\d+/.test(e.fg)){const m=/PDP-(\d+)/.exec(e.fg);rel.push(['LIB:PDP'+m[1],null,'Tủ cấp nguồn '+e.fg])}
+  if(e.model==='CCC'){const k={'CCC Master':['CCC19','Tủ CCC19 Master'],'CCC Slave':['CCC22','Tủ CCC22 Slave'],'CCC Safety':['CCC01','Tủ Safety CCC01']}[e.cls];if(k)rel.push(['LIB:V-'+k[0],null,k[1]])}
+  const rr=rel.filter(x=>(MBY[x[0]]||[]).length);
+  return `<div class="cards">${card('Nhận diện',kv([['Tên thiết bị',e.n],['Loại (model)',e.model],['Tên tiếng Việt',e.vn],['STT',e.stt],['Địa chỉ PLC',e.plc]]))}${card('Vị trí',kv([['Tầng',FLN[e.fl]||e.fl],['Hướng',SDN[e.side]||e.side],['Vị trí',e.loc]]))}${card('Nguồn điện và mạng',kv([['Nguồn điện',e.pw],['Nguồn cấp (feeder)',e.feed],['Nhóm nguồn tổng',e.fg],['Phân loại tủ',e.cls],['Số node mạng',e.nodes]]))}${card('Bản vẽ và ghi chú',kv([['Tên bản vẽ',e.dwg],['Ghi chú',String(e.note||'').replace(/ \| /g,'\n')]]))}</div>
+  ${rr.length?`<div class="panel" style="margin-top:14px"><h4>Bản vẽ liên quan</h4><div class="chips">${rr.map(x=>`<button type="button" class="chip" data-lib="${esc(x[0])}" data-s="${x[1]??''}">${esc(x[2])}</button>`).join('')}</div></div>`:''}`}
 function elDetail(e){
   const rel=[];const em=LIB.em||{};const fs=e.fl==='GF'?'GF-'+e.side:e.fl==='1F'?'1F':e.fl==='2F'?'2F-'+e.side:'';
   if(em[fs]!=null)rel.push(['LIB:EM',em[fs],'Mặt bằng tủ EM · '+(FLN[e.fl]||e.fl)+' · '+(SDN[e.side]||e.side)]);
@@ -866,7 +875,7 @@ function render(){
   {const vp=$('#vwpb');if(vp){const sel=S.cur&&S.cur.t==='pb'?S.cur.d:null;viewer(vp,[{src:'ase/apron.jpg',title:'Sân đỗ · '+PB.length+' cầu dẫn PBB · bấm vào điểm để chọn',pts:pbPts(sel),onPt:pbPick,...(sel?{mk:[sel.x,sel.y,0]}:{})}],0)}}
   const vb=$('#vw1');if(vb){
     if(k==='bhs'&&S.tab==='lib'&&S.lkey){const ids=MBY[S.lkey]||[];let st=ids.indexOf(+S.lstart);viewer(vb,ids.map(id=>({src:mapSrc(id),title:MI[id].title})),st<0?0:st)}
-    else if(cur&&cur.t==='dev'){const ps=POS[cur.d.k];let [l,st]=bhsMaps(cur.d.p,ps);const pd=cur.d.npd&&NPD&&NPD.dev?NPD.dev[cur.d.k]:null;const npr=!pd&&cur.d.t==='CCC'&&NPD&&NPD.by[cur.d.p];const mn=/^CCC \d{4}\.00\.9\d/.test(cur.d.k),one=!!npr&&npr.length===1;if(pd){const pgi=NPD.pages.find(p=>p.pg===pd.pg);l=[{src:pgi.src,title:pgi.title+' · '+cur.d.k,mk:[pd.x,pd.y,0],hits:[]}];st=0}else if(npr){const pl=[...new Set(npr.map(r=>r.pg))].map(pg=>{const rs=npr.filter(r=>r.pg===pg),ids=rs.map(r=>r.id).join(', ');return mn&&one?{src:NPD.pages[pg].src,title:NPD.pages[pg].title+' · '+ids,mk:[rs[0].x,rs[0].y,0],hits:[]}:{src:NPD.pages[pg].src,title:NPD.pages[pg].title+' · '+(mn?'các tủ khu '+cur.d.p+': ':'tủ khu '+cur.d.p+' (mã này không có trong Plan): ')+ids,mk:null,hits:rs.map(r=>[r.x,r.y])}});if(mn){l=[...pl,...l];st=0}else l=[...l,...pl]}viewer(vb,l,st);if(npr){const n=document.createElement('p');n.className='note';n.textContent=mn?(one?'Khu này có đúng 1 tủ trong Network Device Plan nên mã tủ chính này ứng với tủ được đánh dấu.':'Khu này có '+npr.length+' tủ trong Network Device Plan (các chấm nhỏ trên bản vẽ). Danh sách thiết bị điện không ghi mã nào ứng với tủ nào, nên chưa đánh dấu riêng từng mã.'):'Mã phụ này không có trong Network Device Plan nên chưa có vị trí riêng. Bản vẽ Plan chỉ cho xem các tủ chính cùng khu.';vb.appendChild(n)}if(pd){const n=document.createElement('p');n.className='note';n.textContent='Vị trí đánh dấu là nhãn của thiết bị trên bản vẽ Network Device Plan. Nhãn nối bằng đường dẫn tới vòng tròn chỉ điểm đặt thật, nên hãy phóng to và theo đường dẫn từ nhãn.';vb.appendChild(n)}if(ps&&ps[3]){const n=document.createElement('p');n.className='note';n.textContent='Vị trí ước lượng (dấu nét đứt): suy ra từ các mã lân cận cùng tuyến, chưa đọc trực tiếp từ bản vẽ.';vb.appendChild(n)}}
+    else if(cur&&cur.t==='dev'){const ps=POS[cur.d.k];let [l,st]=bhsMaps(cur.d.p,ps);const pd=cur.d.npd&&NPD&&NPD.dev?NPD.dev[cur.d.k]:null;const npr=!pd&&cur.d.t==='CCC'&&NPD&&NPD.by[cur.d.p];const mn=/^CCC \d{4}\.00\.9\d/.test(cur.d.k),one=!!npr&&npr.length===1;if(pd){const pgi=NPD.pages.find(p=>p.pg===pd.pg);l=[{src:pgi.src,title:pgi.title+' · '+cur.d.k,mk:[pd.x,pd.y,0],hits:[]}];st=0}else if(npr){const pl=[...new Set(npr.map(r=>r.pg))].map(pg=>{const rs=npr.filter(r=>r.pg===pg),ids=rs.map(r=>r.id).join(', ');return mn&&one?{src:NPD.pages[pg].src,title:NPD.pages[pg].title+' · '+ids,mk:[rs[0].x,rs[0].y,0],hits:[]}:{src:NPD.pages[pg].src,title:NPD.pages[pg].title+' · '+(mn?'các tủ khu '+cur.d.p+': ':'tủ khu '+cur.d.p+' (mã này không có trong Plan): ')+ids,mk:null,hits:rs.map(r=>[r.x,r.y])}});if(mn){l=[...pl,...l];st=0}else l=[...l,...pl]}if(cur.d.el){const em=elMaps(cur.d.el)[0].filter(x=>!l.some(y=>y.src===x.src));if(em.length&&em[0].mk){l.splice(st+1,0,em[0]);l.push(...em.slice(1))}else l.push(...em)}viewer(vb,l,st);if(npr){const n=document.createElement('p');n.className='note';n.textContent=mn?(one?'Khu này có đúng 1 tủ trong Network Device Plan nên mã tủ chính này ứng với tủ được đánh dấu.':'Khu này có '+npr.length+' tủ trong Network Device Plan (các chấm nhỏ trên bản vẽ). Danh sách thiết bị điện không ghi mã nào ứng với tủ nào, nên chưa đánh dấu riêng từng mã.'):'Mã phụ này không có trong Network Device Plan nên chưa có vị trí riêng. Bản vẽ Plan chỉ cho xem các tủ chính cùng khu.';vb.appendChild(n)}if(pd){const n=document.createElement('p');n.className='note';n.textContent='Vị trí đánh dấu là nhãn của thiết bị trên bản vẽ Network Device Plan. Nhãn nối bằng đường dẫn tới vòng tròn chỉ điểm đặt thật, nên hãy phóng to và theo đường dẫn từ nhãn.';vb.appendChild(n)}if(ps&&ps[3]){const n=document.createElement('p');n.className='note';n.textContent='Vị trí ước lượng (dấu nét đứt): suy ra từ các mã lân cận cùng tuyến, chưa đọc trực tiếp từ bản vẽ.';vb.appendChild(n)}}
     else if(cur&&cur.t==='el'){const [l,st]=elMaps(cur.d);viewer(vb,l,st)}
     else if(cur&&cur.t==='hv'){viewer(vb,cur.d.p.map(([pk,pts])=>({src:hvSrc(pk),title:hvTitle(pk),mk:[pts[0][0],pts[0][1],0],hits:pts.slice(1)})),0)}
     else if(cur&&cur.t==='pb'){const b=cur.d;viewer(vb,[{src:'ase/apron.jpg',title:'Sân đỗ · '+b.k,mk:[b.x,b.y,0],pts:pbPts(b),onPt:pbPick},{src:'gate/2f.jpg',title:'Tầng 2 (2F) · FLB '+b.st,mk:[b.fx,b.fy,0]}],0)}
@@ -928,7 +937,7 @@ $('#mgBtn').onclick=()=>$('#mg').showModal();$('#mgClose').onclick=()=>$('#mg').
 
 (async()=>{try{
   [D,EL,MAPS,POS,LIB,PP,TH,TM,KD,OM,VD]=await Promise.all(['devices','electrical','maps','positions','library','plcpos','thang','thang_maps','kiemdinh','om','vdgs'].map(f=>J('data/'+f+'.json')));MPK=await J('data/mab.json').catch(()=>({}));EP=await J('data/elpos.json').catch(()=>({}));NPD=await J('data/np.json').catch(()=>null);KDI=await J('data/kdimg.json').catch(()=>({}));PB=await J('data/pbb.json').catch(()=>[]);PB.forEach((b,i)=>b.i=i);GT=await J('data/gates.json').catch(()=>[]);GT.forEach((g,i)=>g.i=i);{const h=await J('data/hvac.json').catch(()=>({rows:[],pages:{}}));HV=h.rows;HVP=h.pages;HV.forEach((r,i)=>r.i=i);HVI=await J('data/hvimg.json').catch(()=>({}))}
-  D.forEach((d,i)=>{d.i=i;d.n=nz(d.k)+(d.ka?' '+nz(d.ka):'')});EL.forEach(e=>e.kk=nz(e.n));TH.forEach((t,i)=>t.i=i);
+  D.forEach((d,i)=>{d.i=i;d.n=nz(d.k)+(d.ka?' '+nz(d.ka):'')});EL.forEach(e=>e.kk=nz(e.n));{const ELN={};EL.forEach(e=>ELN[e.n]=e);D.forEach(d=>{const e=ELN[d.k];if(e&&!e.dv){d.el=e;e.dv=d}})}TH.forEach((t,i)=>t.i=i);
   VD=Object.entries(VD).map(([id,v])=>({id,...v}));
   MAPS.forEach(m=>{MI[m.id]=m;[].concat(m.plc).forEach(p=>(MBY[p]=MBY[p]||[]).push(m.id))});
   bindSearch($('#gSearch'));render();
