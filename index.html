@@ -7,7 +7,7 @@
 <meta property="og:type" content="website"><meta property="og:title" content="Tra cứu thiết bị nhà ga Long Thành"><meta property="og:description" content="Gõ mã băng tải, tủ điện, thang, và các thiết bị để xem vị trí, thông số, tình trạng, tài liệu và bản vẽ."><meta property="og:url" content="https://trungtamkhaithacgalongthanh.github.io/"><meta property="og:image" content="https://trungtamkhaithacgalongthanh.github.io/img/og.jpg?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://trungtamkhaithacgalongthanh.github.io/img/og.jpg?v=2">
 <link rel="icon" type="image/png" href="img/logo.png">
 <link rel="apple-touch-icon" href="img/logo.png">
-<meta name="claude:search" content="Trang tra cứu thiết bị kỹ thuật nhà ga hành khách, chia theo hệ thống băng tải hành lý BHS, thang máy và thang cuốn, đầu dẫn đỗ VDGS và điều hòa. Người dùng gõ mã băng tải, tủ điện hoặc thang để xem thông số, tình trạng, tài liệu vận hành bảo trì và vị trí đánh dấu trên bản vẽ mặt bằng có phóng to thu nhỏ, kèm nút tải ảnh thực tế cho từng thiết bị và ảnh nền từng hệ thống. Giao diện nền đá nhạt, chữ đen, điểm nhấn đỏ gạch.">
+<meta name="claude:search" content="Trang tra cứu thiết bị kỹ thuật nhà ga hành khách, chia theo hệ thống băng tải hành lý BHS, thang máy và thang cuốn, đầu dẫn đỗ VDGS và điều hòa. Người dùng gõ mã băng tải, tủ điện hoặc thang để xem thông số, tài liệu vận hành bảo trì và vị trí đánh dấu trên bản vẽ mặt bằng có phóng to thu nhỏ, kèm nút tải ảnh thực tế cho từng thiết bị và ảnh nền từng hệ thống. Giao diện nền đá nhạt, chữ đen, điểm nhấn đỏ gạch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -446,7 +446,7 @@ paint();})()</script><!--/music-->
     <div class="kick" lang="en">Long Thanh International Airport · Terminal T1</div>
     <div class="kline"></div><div class="ksub">Trung tâm khai thác ga Long Thành - Đội cơ điện lạnh</div>
     <h1>Tra cứu thiết bị</h1>
-    <p>Gõ mã băng tải, tủ điện, thang, và các thiết bị để xem vị trí, thông số, tình trạng, tài liệu và bản vẽ.</p>
+    <p>Gõ mã băng tải, tủ điện, thang, và các thiết bị để xem vị trí, thông số, tài liệu và bản vẽ.</p>
     <div class="sbox" id="gSearch">
       <form><input type="search" placeholder="Ví dụ: TB 1430.1.3, CCC_005, EL-12, VDGS 2-1" autocomplete="off" aria-label="Tìm thiết bị"><button class="btn pri" type="submit">Tìm</button></form>
       <div class="sugg" hidden></div>
@@ -504,10 +504,9 @@ const kv=rows=>rows.filter(r=>r[1]!=null&&r[1]!=='').map(([a,b])=>`<dt>${esc(a)}
 const card=(t,body,extra='')=>body||extra?`<div class="panel"><h4>${esc(t)}</h4>${body?`<dl class="kv">${body}</dl>`:''}${extra}</div>`:'';
 
 const LB={w:'Rộng băng tải (mm)',v:'Tốc độ (m/s)',e:'Điện năng, tần số',m:'Động cơ',pw:'Công suất (kW)',b:'Phanh',l:'LMS',bl:'Dài dây đai (mm)',bw:'Rộng dây đai (mm)',bt:'Loại belt',bs:'Mã sản phẩm belt',ch:'Thay đổi so với thiết kế',u:'Đơn vị tính',boq:'BOQ',act:'Thực tế',df:'Chênh lệch',ok:'Đạt',ng:'Không đạt',nt:'Ghi chú thêm',dn:'Tên bản vẽ',dno:'Số bản vẽ / Activity number',mt:'Tên thiết bị'};
-const SC={'Đã lắp đặt (Điện + Cơ khí)':'#c6efce','Đã LĐ Điện, đã NT Cơ khí':'#a9d08e','Đang nghiệm thu CK':'#ffeb9c','Đang nghiệm thu Điện':'#ffe08a','Đang T&C':'#bdd7ee','Đang lắp đặt':'#f8cbad','Chưa cập nhật':'#d9d9d9'};
-const stb=s=>`<span class="st" style="background:${SC[s]||'#d9d9d9'}">${esc(s)}</span>`;
+
 const FLN={GF:'Tầng trệt (GF)',GPF:'Tầng trệt sàn kỹ thuật (GPF)','1F':'Tầng 1','2F':'Tầng 2','3F':'Tầng 3','4F':'Tầng 4'},SDN={W:'Tây',E:'Đông',C:'Giữa'};
-const TN={TB:'Băng tải ICS',LWC:'Carrier LWC',LRJ:'LRJ',CCC:'Tủ CCC',TSS:'TSS',PTS:'PTS',TTS:'TTS',MSO:'MSO',BF:'BF',PSS:'PSS'};
+const TN={TB:'Twinbelt 2.0 – băng tải ICS',LWC:'Live Wheel Curve',LRJ:'Junction',CCC:'CCC (chưa có tên đầy đủ trong tài liệu)',TSS:'Transfer Switch Section',PTS:'Popup Transport Section',TTS:'Transfer Transport Section',MSO:'Mechanical Stop Object',BF:'Belt Floorveyor / Unloader BF',PSS:'Popup Switch Section',IDO:'ID reader Object',HOO:'Hand Over Object',PBB:'Push Button Box',LCC:'Local Controls Cabinet',CHO:'CHeck Object',RNO:'Release Node Object',GCO:'Gap Check Object',USS:'Unloader Switch Section 2.0',UTS:'Unloader Transport Section 2.0',SGO:'Safety Gate Object',CH:'Chute unloader parallel',IFC:'Interface Object',OPO:'Operator Object',VC:'Lift Unit',SHO:'Shutter Object',BSO:'Barcode Scanner Object (Handscanner)',HBO:'Hold Baggage screening Object',GO:'Gate object',SLC:'Signal Light Column',NWD:'Chưa xác minh loại (chỉ có trong NWD)'};
 
 let KDI={},PB=[];let D,EL,MAPS,POS,LIB,PP,TH,TM,KD,OM,VD,OMT=null,GT=[],HV=[],HVP={},HVI={};
 const MBY={},MI={};
@@ -608,16 +607,17 @@ const openHv=r=>nav('hvac',{t:'hv',d:r});
 /* ---------- detail views ---------- */
 function devDetail(d){
   const om=OM.types[d.t]?OM.types[d.t].concat(OM.common):[];
-  const id=kv([['Mã thiết bị',d.k],['Loại',(TN[d.t]||'')+' ('+d.t+')'],['PLC',d.p],['Vùng',d.z],['Khu vực',d.kh],['Vị trí',d.vt],['Tên thiết bị',d.mt]]);
+  const id=kv([['Mã thiết bị',d.k],['Loại',(TN[d.t]||'')+' ('+d.t+')'],['PLC',d.p],['Vùng',d.z],['Khu vực',d.kh],['Vị trí',d.vt],['Tên thiết bị',d.mt],['Ký hiệu dạng bản vẽ',d.ka]]);
   const sp=kv(['w','v','e','m','pw','b','l','bl','bw','bt','bs'].map(k=>[LB[k],d[k]]));
   const st=kv([...['u','boq','act','df','ok','ng','ch','nt'].map(k=>[LB[k],d[k]])]);
   const bv=kv(['dn','dno'].map(k=>[LB[k],d[k]]));
   const src=kv([['File',d.f],['Sheet / dòng',d.s+' / '+d.r]]);
+  const nwc=kv([['Nhãn trong mô hình NWD',d.nwd?'Có · '+d.nwd+' lần xuất hiện':''],['Đuôi .97 / .98 / .99',d.nwdsf?'Có (có thể là phần tử phụ, chưa xác nhận)':''],['Ghi chú',d.no?(d.cl?(d.nwd?'Mã có trong mô hình NWD và Conveyor list, chưa có trong danh sách thiết bị. Loại, thông số và khu vực lấy từ Conveyor list. Vị trí trên bản vẽ chưa xác minh.':'Mã có trong Conveyor list, chưa có trong danh sách thiết bị và chưa thấy trong mô hình NWD. Vị trí trên bản vẽ chưa xác minh.'):'Mã chỉ có trong mô hình NWD, không thấy trong Conveyor list. Loại thiết bị, tầng và vị trí chưa xác minh.'):'']]);
   const alt=d.alt?`<div class="panel" style="margin-top:14px"><h4>Mã này còn xuất hiện ở ${d.alt.length} nguồn khác</h4><div class="scroll"><table class="stack"><thead><tr><th>File</th><th>Sheet / dòng</th><th>Khu vực</th><th>Thực tế</th></tr></thead><tbody>${d.alt.map(a=>`<tr><td>${esc(a.f)}</td><td>${esc(a.s)} / ${esc(a.r)}</td><td>${esc(a.kh)}</td><td>${esc(a.act??'')}</td></tr>`).join('')}</tbody></table></div></div>`:'';
   return `<div class="dhead" id="det"><h3>${esc(d.k)}</h3></div>${phPanel('dev:'+d.k)}
   ${om.length?`<div class="panel" style="margin-top:14px"><h4>Tài liệu O&amp;M cho ${esc(d.t)}</h4><div class="chips">${om.map(i=>omLink(i)).join('')}</div></div>`:''}
   <div class="panel" style="margin-top:14px"><h4>Vị trí trên bản vẽ · PLC ${esc(d.p)} (${esc(d.kh)})</h4><div id="vw1"></div><p class="note">Vị trí thiết bị được làm sáng và nhấp nháy trên bản vẽ: vòng đỏ là vị trí theo mã đọc được trên bản vẽ. Vòng xanh nét đứt là vị trí gần đúng theo vùng. Kéo để di chuyển, cuộn hoặc chụm hai ngón để phóng to.</p></div>
-  <div class="cards">${card('Nhận diện',id)}${card('Thông số kỹ thuật',sp)}${card('Số lượng',st)}${card('Bản vẽ',bv)}${card('Nguồn dữ liệu',src)}</div>${alt}`}
+  <div class="cards">${card('Nhận diện',id)}${card('Thông số kỹ thuật',sp)}${card('Số lượng',st)}${card('Bản vẽ',bv)}${card('Nguồn dữ liệu',src)}${card('Mô hình NWD',nwc)}</div>${alt}`}
 function elMaps(e){const am=/^(\d{4})\./.exec(e.plc||''),p=EP[e.n],list=[];
   if(p&&MI[p[0]])list.push({src:mapSrc(p[0]),title:'Bố trí tủ điện EM · '+MI[p[0]].title,mk:[p[1],p[2],p[3]]});
   (am?(MBY[am[1]]||[]):[]).filter(id=>MI[id]&&(!p||id!==p[0])).forEach(id=>list.push({src:mapSrc(id),title:MI[id].title,mk:null}));
@@ -724,12 +724,12 @@ function bhsFind(){
     const G={};rows.forEach(d=>{(G[d.p]=G[d.p]||[]).push(d)});
     const ps=Object.keys(G).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
     return filt+`<div class="panel"><p class="lead" style="margin:0 0 10px"><b style="color:var(--ink)">${rows.length.toLocaleString('vi')}</b> thiết bị thuộc <b style="color:var(--ink)">${ps.length}</b> PLC. Chọn một PLC để xem danh sách thiết bị.</p>
-    <div class="plcg">${ps.map(p=>{const a=G[p],kh=cnt(a,'kh')[0][0],ty=cnt(a,'t').slice(0,3),st=cnt(a,'st')[0];
-      return `<button type="button" class="plcc" data-plc="${esc(p)}"><span class="qpn">PLC ${esc(p)}</span><span class="qpk">${esc(kh)}</span><span class="qpc"><b>${a.length}</b> thiết bị</span><span class="qpt">${ty.map(([t,n])=>`<span class="qty">${esc(t)} ${n}</span>`).join('')}</span>${st&&st[0]!=='—'?`<span class="qps">${esc(st[0])} · ${st[1]}</span>`:''}</button>`}).join('')}</div></div>`}
+    <div class="plcg">${ps.map(p=>{const a=G[p],kh=cnt(a,'kh')[0][0],ty=cnt(a,'t').slice(0,3);
+      return `<button type="button" class="plcc" data-plc="${esc(p)}"><span class="qpn">PLC ${esc(p)}</span><span class="qpk">${esc(kh)}</span><span class="qpc"><b>${a.length}</b> thiết bị</span><span class="qpt">${ty.map(([t,n])=>`<span class="qty">${esc(t)} ${n}</span>`).join('')}</span></button>`}).join('')}</div></div>`}
   const bt=cnt(rows,'t');
   return filt+`<div class="panel"><div class="plch"><button type="button" class="btn" data-plc="">← Tất cả PLC</button><div><h4 style="margin:0">PLC ${esc(f.p)}</h4><p class="lead" style="margin:2px 0 0">${esc(cnt(rows,'kh').map(x=>x[0]).join(', '))} · <b style="color:var(--ink)">${rows.length}</b> thiết bị</p></div></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Mã</th><th>Loại</th><th>Khu vực</th><th>Tình trạng</th></tr></thead><tbody>
-  ${bt.map(([t,n])=>`<tr class="grp"><td colspan="4">${esc(TN[t]||t)} (${esc(t)}) · ${n}</td></tr>`+rows.filter(d=>(d.t||'—')===t).map(d=>`<tr data-i="${d.i}" tabindex="0"><td><b>${esc(d.k)}</b></td><td>${esc(TN[d.t]||d.t)}</td><td>${esc(d.kh)}</td><td>${esc(d.st||'')}</td></tr>`).join('')).join('')}</tbody></table></div></div>`}
+  <div class="scroll"><table class="stack"><thead><tr><th>Mã</th><th>Loại</th><th>Khu vực</th></tr></thead><tbody>
+  ${bt.map(([t,n])=>`<tr class="grp"><td colspan="3">${esc(TN[t]||t)} (${esc(t)}) · ${n}</td></tr>`+rows.filter(d=>(d.t||'—')===t).map(d=>`<tr data-i="${d.i}" tabindex="0"><td><b>${esc(d.k)}</b></td><td>${esc(TN[d.t]||d.t)}</td><td>${esc(d.kh)}</td></tr>`).join('')).join('')}</tbody></table></div></div>`}
 if(!window.__plcB){window.__plcB=1;document.addEventListener('click',e=>{const b=e.target.closest('[data-plc]');if(!b)return;e.preventDefault();S.f.p=b.dataset.plc;S.lim=150;render();const a=document.querySelector('.filters');if(a)a.scrollIntoView({behavior:'smooth',block:'start'})})}
 function bhsLib(){
   const gs=[];LIB.cats.forEach(c=>{if(S.lcat&&c.id!==S.lcat)return;c.groups.forEach(g=>gs.push([c,g]))});
@@ -863,7 +863,7 @@ function render(){
   {const vp=$('#vwpb');if(vp){const sel=S.cur&&S.cur.t==='pb'?S.cur.d:null;viewer(vp,[{src:'ase/apron.jpg',title:'Sân đỗ · '+PB.length+' cầu dẫn PBB · bấm vào điểm để chọn',pts:pbPts(sel),onPt:pbPick,...(sel?{mk:[sel.x,sel.y,0]}:{})}],0)}}
   const vb=$('#vw1');if(vb){
     if(k==='bhs'&&S.tab==='lib'&&S.lkey){const ids=MBY[S.lkey]||[];let st=ids.indexOf(+S.lstart);viewer(vb,ids.map(id=>({src:mapSrc(id),title:MI[id].title})),st<0?0:st)}
-    else if(cur&&cur.t==='dev'){const [l,st]=bhsMaps(cur.d.p,POS[cur.d.k]);viewer(vb,l,st)}
+    else if(cur&&cur.t==='dev'){const ps=POS[cur.d.k];const [l,st]=bhsMaps(cur.d.p,ps);viewer(vb,l,st);if(ps&&ps[3]){const n=document.createElement('p');n.className='note';n.textContent='Vị trí ước lượng (dấu nét đứt): suy ra từ các mã lân cận cùng tuyến, chưa đọc trực tiếp từ bản vẽ.';vb.appendChild(n)}}
     else if(cur&&cur.t==='el'){const [l,st]=elMaps(cur.d);viewer(vb,l,st)}
     else if(cur&&cur.t==='hv'){viewer(vb,cur.d.p.map(([pk,pts])=>({src:hvSrc(pk),title:hvTitle(pk),mk:[pts[0][0],pts[0][1],0],hits:pts.slice(1)})),0)}
     else if(cur&&cur.t==='pb'){const b=cur.d;viewer(vb,[{src:'ase/apron.jpg',title:'Sân đỗ · '+b.k,mk:[b.x,b.y,0],pts:pbPts(b),onPt:pbPick},{src:'gate/2f.jpg',title:'Tầng 2 (2F) · FLB '+b.st,mk:[b.fx,b.fy,0]}],0)}
@@ -925,7 +925,7 @@ $('#mgBtn').onclick=()=>$('#mg').showModal();$('#mgClose').onclick=()=>$('#mg').
 
 (async()=>{try{
   [D,EL,MAPS,POS,LIB,PP,TH,TM,KD,OM,VD]=await Promise.all(['devices','electrical','maps','positions','library','plcpos','thang','thang_maps','kiemdinh','om','vdgs'].map(f=>J('data/'+f+'.json')));MPK=await J('data/mab.json').catch(()=>({}));EP=await J('data/elpos.json').catch(()=>({}));KDI=await J('data/kdimg.json').catch(()=>({}));PB=await J('data/pbb.json').catch(()=>[]);PB.forEach((b,i)=>b.i=i);GT=await J('data/gates.json').catch(()=>[]);GT.forEach((g,i)=>g.i=i);{const h=await J('data/hvac.json').catch(()=>({rows:[],pages:{}}));HV=h.rows;HVP=h.pages;HV.forEach((r,i)=>r.i=i);HVI=await J('data/hvimg.json').catch(()=>({}))}
-  D.forEach((d,i)=>{d.i=i;d.n=nz(d.k)});EL.forEach(e=>e.kk=nz(e.n));TH.forEach((t,i)=>t.i=i);
+  D.forEach((d,i)=>{d.i=i;d.n=nz(d.k)+(d.ka?' '+nz(d.ka):'')});EL.forEach(e=>e.kk=nz(e.n));TH.forEach((t,i)=>t.i=i);
   VD=Object.entries(VD).map(([id,v])=>({id,...v}));
   MAPS.forEach(m=>{MI[m.id]=m;[].concat(m.plc).forEach(p=>(MBY[p]=MBY[p]||[]).push(m.id))});
   bindSearch($('#gSearch'));render();
