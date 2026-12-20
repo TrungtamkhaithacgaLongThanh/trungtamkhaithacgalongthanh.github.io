@@ -547,7 +547,7 @@ function viewer(box,list,start){
   vw.addEventListener('dblclick',e=>{const r=vw.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,s*2)});
   load(Math.max(0,start|0));
 }
-let MPK={};const PKC={};
+let MPK={},EP={};const PKC={};
 const mapSrc=id=>MPK[id]||'maps/map_'+String(id).padStart(3,'0')+'.jpg';
 function bhsMaps(p,pos,plc){
   const hits=plc?(PP[String(plc).toUpperCase()]||[]):[];
@@ -618,6 +618,15 @@ function devDetail(d){
   ${om.length?`<div class="panel" style="margin-top:14px"><h4>Tài liệu O&amp;M cho ${esc(d.t)}</h4><div class="chips">${om.map(i=>omLink(i)).join('')}</div></div>`:''}
   <div class="panel" style="margin-top:14px"><h4>Vị trí trên bản vẽ · PLC ${esc(d.p)} (${esc(d.kh)})</h4><div id="vw1"></div><p class="note">Vị trí thiết bị được làm sáng và nhấp nháy trên bản vẽ: vòng đỏ là vị trí theo mã đọc được trên bản vẽ. Vòng xanh nét đứt là vị trí gần đúng theo vùng. Kéo để di chuyển, cuộn hoặc chụm hai ngón để phóng to.</p></div>
   <div class="cards">${card('Nhận diện',id)}${card('Thông số kỹ thuật',sp)}${card('Số lượng',st)}${card('Bản vẽ',bv)}${card('Nguồn dữ liệu',src)}</div>${alt}`}
+function elMaps(e){const am=/^(\d{4})\./.exec(e.plc||''),p=EP[e.n],list=[];
+  if(p&&MI[p[0]])list.push({src:mapSrc(p[0]),title:'Bố trí tủ điện EM · '+MI[p[0]].title,mk:[p[1],p[2],p[3]]});
+  (am?(MBY[am[1]]||[]):[]).filter(id=>MI[id]&&(!p||id!==p[0])).forEach(id=>list.push({src:mapSrc(id),title:MI[id].title,mk:null}));
+  return [list,0]}
+function elNote(e){const p=EP[e.n];
+  if(!p)return `Chưa xác định được tọa độ của tủ này trên bản vẽ (danh mục chỉ ghi vị trí: ${esc(e.loc||'không có')}). Các bản vẽ của khu vẫn hiện để tra cứu nhưng không đánh dấu vị trí.`;
+  if(!p[3])return `Vòng đỏ nhấp nháy đánh dấu ký hiệu tủ ${esc(e.plc)} trên bản vẽ bố trí tủ điện (EM).`;
+  const fl=p[0]>=201?'2':'trệt';
+  return `Vòng xanh nét đứt là giao điểm lưới trục ${esc(e.loc)} theo danh mục tủ, vị trí gần đúng (tủ nằm sát giao điểm này).`+(e.fl==='3F'?' Tủ ở tầng 3; chưa có bản vẽ bố trí tủ tầng 3 nên vị trí lưới được chiếu lên mặt bằng tầng 2.':'')}
 function elDetail(e){
   const rel=[];const em=LIB.em||{};const fs=e.fl==='GF'?'GF-'+e.side:e.fl==='1F'?'1F':e.fl==='2F'?'2F-'+e.side:'';
   if(em[fs]!=null)rel.push(['LIB:EM',em[fs],'Mặt bằng tủ EM · '+(FLN[e.fl]||e.fl)+' · '+(SDN[e.side]||e.side)]);
@@ -629,7 +638,7 @@ function elDetail(e){
   return `<div class="dhead" id="det"><h3>${esc(e.n)}</h3><span class="st" style="background:#bdd7ee">${esc(e.model)}</span>${e.cab?'<span class="st" style="background:#c6efce">Có trong danh sách tủ điện</span>':''}</div>${phPanel('el:'+e.n)}
   <div class="cards">${card('Nhận diện',kv([['Tên thiết bị',e.n],['Loại (model)',e.model],['Tên tiếng Việt',e.vn],['STT',e.stt],['Địa chỉ PLC',e.plc]]))}${card('Vị trí',kv([['Tầng',FLN[e.fl]||e.fl],['Hướng',SDN[e.side]||e.side],['Vị trí',e.loc]]))}${card('Nguồn điện và mạng',kv([['Nguồn điện',e.pw],['Nguồn cấp (feeder)',e.feed],['Nhóm nguồn tổng',e.fg],['Phân loại tủ',e.cls],['Số node mạng',e.nodes]]))}${card('Bản vẽ và ghi chú',kv([['Tên bản vẽ',e.dwg],['Ghi chú',String(e.note||'').replace(/ \| /g,'\n')]]))}</div>
   ${rr.length?`<div class="panel" style="margin-top:14px"><h4>Bản vẽ liên quan</h4><div class="chips">${rr.map(x=>`<button type="button" class="chip" data-lib="${esc(x[0])}" data-s="${x[1]??''}">${esc(x[2])}</button>`).join('')}</div></div>`:''}
-  ${am?`<div class="panel" style="margin-top:14px"><h4>Vị trí trên bản vẽ · khu ${esc(am[1])}</h4><div id="vw1"></div></div>`:''}`}
+  ${am||EP[e.n]?`<div class="panel" style="margin-top:14px"><h4>Vị trí trên bản vẽ${am?' · khu '+esc(am[1]):''}</h4><div id="vw1"></div><p class="note">${elNote(e)}</p></div>`:''}`}
 
 const GFL=[['gf','Tầng trệt (GF)','LTIA_PTB_I_SI_GF_XX_0001','GF'],['1f','Tầng 1 (1F)','LTIA_PTB_I_SI_1F_XX_0001','1F'],['2f','Tầng 2 (2F)','LTIA_PTB_I_SI_2F_XX_0001','2F']];
 const hvSrc=k=>HVI[k]||('hvac/h'+k.replace(':','_')+'.jpg');
@@ -855,7 +864,7 @@ function render(){
   const vb=$('#vw1');if(vb){
     if(k==='bhs'&&S.tab==='lib'&&S.lkey){const ids=MBY[S.lkey]||[];let st=ids.indexOf(+S.lstart);viewer(vb,ids.map(id=>({src:mapSrc(id),title:MI[id].title})),st<0?0:st)}
     else if(cur&&cur.t==='dev'){const [l,st]=bhsMaps(cur.d.p,POS[cur.d.k]);viewer(vb,l,st)}
-    else if(cur&&cur.t==='el'){const am=/^(\d{4})\./.exec(cur.d.plc||'');const [l,st]=bhsMaps(am[1],null,cur.d.plc);viewer(vb,l,st)}
+    else if(cur&&cur.t==='el'){const [l,st]=elMaps(cur.d);viewer(vb,l,st)}
     else if(cur&&cur.t==='hv'){viewer(vb,cur.d.p.map(([pk,pts])=>({src:hvSrc(pk),title:hvTitle(pk),mk:[pts[0][0],pts[0][1],0],hits:pts.slice(1)})),0)}
     else if(cur&&cur.t==='pb'){const b=cur.d;viewer(vb,[{src:'ase/apron.jpg',title:'Sân đỗ · '+b.k,mk:[b.x,b.y,0],pts:pbPts(b),onPt:pbPick},{src:'gate/2f.jpg',title:'Tầng 2 (2F) · FLB '+b.st,mk:[b.fx,b.fy,0]}],0)}
     else if(cur&&cur.t==='gt'){const g=cur.d;viewer(vb,GFL.map(f=>({src:'gate/'+f[0]+'.jpg',title:f[1]+' · '+f[2],...(f[0]===g.anh?{mk:[g.x,g.y,0]}:{})})),GFL.findIndex(f=>f[0]===g.anh))}
@@ -915,7 +924,7 @@ $('#mods').innerHTML=[['Sơ đồ tổ chức','Nhân sự, ca trực'],['Báo c
 $('#mgBtn').onclick=()=>$('#mg').showModal();$('#mgClose').onclick=()=>$('#mg').close();
 
 (async()=>{try{
-  [D,EL,MAPS,POS,LIB,PP,TH,TM,KD,OM,VD]=await Promise.all(['devices','electrical','maps','positions','library','plcpos','thang','thang_maps','kiemdinh','om','vdgs'].map(f=>J('data/'+f+'.json')));MPK=await J('data/mab.json').catch(()=>({}));KDI=await J('data/kdimg.json').catch(()=>({}));PB=await J('data/pbb.json').catch(()=>[]);PB.forEach((b,i)=>b.i=i);GT=await J('data/gates.json').catch(()=>[]);GT.forEach((g,i)=>g.i=i);{const h=await J('data/hvac.json').catch(()=>({rows:[],pages:{}}));HV=h.rows;HVP=h.pages;HV.forEach((r,i)=>r.i=i);HVI=await J('data/hvimg.json').catch(()=>({}))}
+  [D,EL,MAPS,POS,LIB,PP,TH,TM,KD,OM,VD]=await Promise.all(['devices','electrical','maps','positions','library','plcpos','thang','thang_maps','kiemdinh','om','vdgs'].map(f=>J('data/'+f+'.json')));MPK=await J('data/mab.json').catch(()=>({}));EP=await J('data/elpos.json').catch(()=>({}));KDI=await J('data/kdimg.json').catch(()=>({}));PB=await J('data/pbb.json').catch(()=>[]);PB.forEach((b,i)=>b.i=i);GT=await J('data/gates.json').catch(()=>[]);GT.forEach((g,i)=>g.i=i);{const h=await J('data/hvac.json').catch(()=>({rows:[],pages:{}}));HV=h.rows;HVP=h.pages;HV.forEach((r,i)=>r.i=i);HVI=await J('data/hvimg.json').catch(()=>({}))}
   D.forEach((d,i)=>{d.i=i;d.n=nz(d.k)});EL.forEach(e=>e.kk=nz(e.n));TH.forEach((t,i)=>t.i=i);
   VD=Object.entries(VD).map(([id,v])=>({id,...v}));
   MAPS.forEach(m=>{MI[m.id]=m;[].concat(m.plc).forEach(p=>(MBY[p]=MBY[p]||[]).push(m.id))});
