@@ -52,6 +52,8 @@ td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;fo
 tbody tr{cursor:pointer}tbody tr:hover td{background:var(--panel)}
 tr.on td{background:color-mix(in srgb,var(--acc) 15%,transparent)!important}
 td:first-child{font-weight:600;white-space:nowrap}
+.mh{display:inline-block;font-weight:700;letter-spacing:.2px;padding:1px 8px;border-radius:5px;border:1.5px solid var(--m);background:color-mix(in srgb,var(--m) 20%,transparent);white-space:nowrap}
+dd .mh{font-size:15px;padding:2px 10px}
 .tag{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:1px 8px;color:#fff;background:var(--k)}
 .bar{position:relative;height:8px;background:var(--panel);border-radius:4px;margin-top:4px;min-width:90px}
 .bar span{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--acc)}
@@ -102,7 +104,7 @@ iframe{border:0;width:100%;height:100%;display:block}
 <header>
 <div>
 <h1>Danh sách cầu dẫn hành khách theo vị trí đỗ</h1>
-<p>64 cầu ShinMaywa trên 32 vị trí đỗ, mỗi vị trí 2 cầu (L1, L2). Bấm vào vị trí trên bản vẽ hoặc dòng trong bảng để xem thông số và mô hình 3D. <a href="model.html?v=20261220b">Mô hình mẫu và danh mục linh kiện</a></p>
+<p>64 cầu ShinMaywa trên 32 vị trí đỗ, mỗi vị trí 2 cầu (L1, L2). Bấm vào vị trí trên bản vẽ hoặc dòng trong bảng để xem thông số và mô hình 3D. <a href="model.html?v=20261220c">Mô hình mẫu và danh mục linh kiện</a></p>
 </div>
 <div class="kpi" id="kpi"></div>
 </header>
@@ -137,7 +139,7 @@ function kpi(){const P=D.pbb,two=P.filter(p=>p.n===2).length;
  $('kpi').innerHTML=[[P.length,'cầu dẫn'],[D.stands.length,'vị trí đỗ'],[two,'cầu 2 ống'],[P.length-two,'cầu 3 ống'],[Math.max(...P.map(p=>p.max)).toFixed(1)+' m','vươn xa nhất']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')}
 function pins(){const by=id=>D.pbb.find(p=>p.id===id);
  $('map').insertAdjacentHTML('beforeend',D.stands.map(s=>{const a=D.pbb.filter(p=>p.st===s.st);
-  return `<div class="pin" data-st="${s.st}" style="left:${s.x}%;top:${s.y}%;--c:${ring(s.code)}" title="Vị trí ${s.st} · ${esc(s.code)}"><b>${String(s.st).padStart(2,'0')}</b>${a.map(p=>`<button type="button" data-id="${esc(p.id)}" style="--k:${col(p)}" aria-label="${esc(p.id)}">${esc(p.leg)}</button>`).join('')}</div>`}).join(''))}
+  return `<div class="pin" data-st="${s.st}" style="left:${s.x}%;top:${s.y}%;--c:${ring(s.code)}" title="Vị trí ${s.st} · ${esc(s.code)}"><b>${String(s.st).padStart(2,'0')}</b>${a.map(p=>`<button type="button" data-id="${esc(p.id)}" style="--k:${col(p)}" aria-label="${esc(p.id)} · ${esc(p.model)}" title="${esc(p.id)} · Mã hiệu ${esc(p.model)} · ${esc(p.code)}">${esc(p.leg)}</button>`).join('')}</div>`}).join(''))}
 const key=id=>id.toLowerCase().replace(/^pbb/,'').replace(/[^a-z0-9]/g,'');
 function nq(){return $('q').value.trim().toLowerCase().replace(/(\d+)\s*[-_]\s*([12])\b/,'$1l$2').replace(/[\s\-_.]/g,'').replace(/^pbb/,'')}
 // mã cầu gõ vào (1L1, PBB 1L1, 1-1, 1L) hoặc số vị trí (13) -> danh sách cầu khớp chính xác để nhấp nháy
@@ -148,13 +150,15 @@ function match(p){const h=hits();if(h.length)return h.includes(p);const q=$('q')
  if(filt==='2'&&p.n!==2||filt==='3'&&p.n!==3||filt==='MARS'&&p.code!=='MARS')return false;
  return !q||[p.id,p.stand,p.code,p.model,'vị trí '+p.st].join(' ').toLowerCase().includes(q)}
 function list(){shown=D.pbb.filter(match);const mx=Math.max(...D.pbb.map(p=>p.max));
- $('tbl').tBodies[0].innerHTML=shown.map(p=>`<tr data-id="${esc(p.id)}" class="${p.id===cur?'on':''}"><td>${esc(p.id)}</td><td>${p.st}<br><small>${esc(p.code)}</small></td><td><span class="tag" style="--k:${col(p)}">${p.n} ống</span></td><td>${esc(p.model)}${chk(p)?`<br><small class="warn">${chk(p)}</small>`:''}</td><td class="hide-s">${p.min.toFixed(1)} – ${p.max.toFixed(1)}<div class="bar"><span style="left:${p.min/mx*100}%;right:${100-p.max/mx*100}%"></span></div></td></tr>`).join('')||'<tr><td colspan="5"><small>Không có cầu nào khớp.</small></td></tr>';
+ $('tbl').tBodies[0].innerHTML=shown.map(p=>`<tr data-id="${esc(p.id)}" class="${p.id===cur?'on':''}"><td>${esc(p.id)}</td><td>${p.st}<br><small>${esc(p.code)}</small></td><td><span class="tag" style="--k:${col(p)}">${p.n} ống</span></td><td>${mh(p.model)}${chk(p)?`<br><small class="warn">${chk(p)}</small>`:''}</td><td class="hide-s">${p.min.toFixed(1)} – ${p.max.toFixed(1)}<div class="bar"><span style="left:${p.min/mx*100}%;right:${100-p.max/mx*100}%"></span></div></td></tr>`).join('')||'<tr><td colspan="5"><small>Không có cầu nào khớp.</small></td></tr>';
  const ids=new Set(shown.map(p=>p.id));document.querySelectorAll('.pin').forEach(e=>e.classList.toggle('dim',![...e.querySelectorAll('button')].some(b=>ids.has(b.dataset.id))))}
+const MHC={'A2-383':'#2f7de1','A3-340':'#8e44ad','A3-386':'#16a085','A3-404':'#e67e22','A3-422':'#d63031','A3-431':'#c9a000','A3-456':'#27ae60'};
+function mh(m){const k=(String(m).match(/A\d-\d{3}/)||[''])[0];return `<span class="mh" style="--m:${MHC[k]||'#888'}">${esc(m)}</span>`}
 function chk(p){const m=p.model.match(/^A(\d)/);return m&&+m[1]!==p.n?`Mã hiệu A${m[1]} nhưng ghi ${p.n} đoạn`:''}
 function open(id,push=true){const p=D.pbb.find(x=>x.id===id);if(!p)return;cur=id;
  $('dT').textContent=p.id;
- $('dS').innerHTML=[['Vị trí',`Stand ${p.st} · ${p.code}`],['Loại cổng',p.gate],['Loại',`${p.n} đoạn ống`],['Mã hiệu',p.model],['Kéo dài tối đa',p.max+' m'],['Thu ngắn tối đa',p.min+' m'],['Hành trình',(p.max-p.min).toFixed(1)+' m'],['Quay quanh rotunda','trái 87.5° / phải 87.5°'],['Cao độ sàn cabin','1.8 – 5.5 m'],['Xoay cabin','trái 90° / phải 30° (khoảng)'],['Động cơ',p.power],['Tiêu chuẩn',p.std],['Ống lồng',p.tube],['Nhãn hiệu',p.brand]].map(([t,d])=>`<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join('');
- const u=new URLSearchParams({embed:1,n:p.n,min:p.min,max:p.max,id:p.id,model:p.model});$('fr').src='model.html?v=20261220b&'+u;
+ $('dS').innerHTML=[['Vị trí',`Stand ${p.st} · ${p.code}`],['Loại cổng',p.gate],['Loại',`${p.n} đoạn ống`],['Mã hiệu',p.model],['Kéo dài tối đa',p.max+' m'],['Thu ngắn tối đa',p.min+' m'],['Hành trình',(p.max-p.min).toFixed(1)+' m'],['Quay quanh rotunda','trái 87.5° / phải 87.5°'],['Cao độ sàn cabin','1.8 – 5.5 m'],['Xoay cabin','trái 90° / phải 30° (khoảng)'],['Động cơ',p.power],['Tiêu chuẩn',p.std],['Ống lồng',p.tube],['Nhãn hiệu',p.brand]].map(([t,d])=>`<div><dt>${t}</dt><dd>${t==='Mã hiệu'?mh(d):esc(d)}</dd></div>`).join('');
+ const u=new URLSearchParams({embed:1,n:p.n,min:p.min,max:p.max,id:p.id,model:p.model});$('fr').src='model.html?v=20261220c&'+u;
  if(!$('dlg').open)$('dlg').showModal();
  document.querySelectorAll('.pin button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
  document.querySelectorAll('#tbl tr[data-id]').forEach(r=>r.classList.toggle('on',r.dataset.id===id));

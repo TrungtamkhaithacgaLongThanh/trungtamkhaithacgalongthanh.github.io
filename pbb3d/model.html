@@ -669,7 +669,9 @@ const v1=new THREE.Vector3(),v2=new THREE.Vector3();
 function update(){
  const e=state.ext/100,hc=state.h/10;
  const xA=RR*.95;let xB,xC;
- if(NT===2){xB=xA;xC=xA+.3+e*(STK||LA-1.45)}else{xB=xA+.3+e*(STK||LA-1.45);xC=xB+1.7+e*(STK||LB-2.85)}
+ // khe giữa các ống khi thu ngắn hết: chọn sao cho độ vươn mô hình = độ vươn thu ngắn của cầu (RMIN), mũi cabin cách tâm cabin CF+0,7 m
+ const G=RMIN?Math.max(.3,RMIN-(xA+LC+2*CF+.7)):null;
+ if(NT===2){xB=xA;xC=xA+(G??.3)+e*(STK||LA-1.45)}else{xB=xA+.3+e*(STK||LA-1.45);xC=xB+(G!==null?Math.max(.3,G-.3):1.7)+e*(STK||LB-2.85)}
  tA.position.x=xA;tB.position.x=xB;tC.position.x=xC;tB.visible=NT===3;
  const xCab=xC+LC+CF;
  const p=Math.asin(Math.max(-.5,Math.min(.5,(hc-H0-T.C.y)/xCab)));
@@ -694,7 +696,7 @@ function update(){
  stair.position.copy(v1);stair.rotation.z=a;for(const s of steps)s.rotation.z=-a;
  applyExplode();
  render();
- $('vExt').textContent=`${(xCab+CF+.7).toFixed(1)} m`;$('vH').textContent=`${hc.toFixed(1)} m`;const lr=v=>v?`${Math.abs(v)}° ${v<0?'trái':'phải'}`:'0°';$('vS').textContent=lr(state.sl)+' / ±87.5°';$('vC').textContent=lr(state.cr)+' / T90°–P30°';$('vH').textContent=`${hc.toFixed(1)} m / 1.8–5.5 m`;$('vX').textContent=state.iso?`${state.ex}%`:'bật khi cô lập';
+ $('vExt').textContent=`${(xCab+CF+.7).toFixed(1).replace('.',',')} m${RMIN?` / ${fmt(RMIN)}–${fmt(RMAX)} m`:''}`;$('vH').textContent=`${hc.toFixed(1)} m`;const lr=v=>v?`${Math.abs(v)}° ${v<0?'trái':'phải'}`:'0°';$('vS').textContent=lr(state.sl)+' / ±87.5°';$('vC').textContent=lr(state.cr)+' / T90°–P30°';$('vH').textContent=`${hc.toFixed(1)} m / 1.8–5.5 m`;$('vX').textContent=state.iso?`${state.ex}%`:'bật khi cô lập';
 }
 const box3=new THREE.Box3(),cen=new THREE.Vector3(),w0=new THREE.Vector3(),w1=new THREE.Vector3();
 function figKey(id){return FIG[id]?.alias||id}
