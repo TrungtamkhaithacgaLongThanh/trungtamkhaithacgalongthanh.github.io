@@ -28,6 +28,9 @@ nav button[aria-pressed=true]{background:var(--acc);color:#fff}
 nav button[aria-pressed=true] small{color:#fff}
 #view{position:relative;background:var(--sky);overflow:hidden}
 #view canvas{display:block;width:100%;height:100%;touch-action:none}
+.mlbl{position:absolute;pointer-events:none;transform:translate(-50%,-130%);background:#e8590c;color:#fff;font:600 12.5px/1.35 system-ui,sans-serif;padding:3px 8px;border-radius:4px;white-space:nowrap;z-index:3;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.mlbl small{display:block;font-weight:400;font-size:11px;opacity:.9}
+#mhint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;padding:6px 12px;border-radius:6px;z-index:3;display:none;max-width:90%;text-align:center}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:4px;white-space:nowrap;display:none;z-index:3}
 #hud{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:10px 12px;backdrop-filter:blur(6px)}
 #hud label{display:grid;gap:2px;font-size:13px;color:var(--mute);flex:1 1 140px}
@@ -102,7 +105,7 @@ dialog::backdrop{background:#000a}
 <nav id="list" aria-label="Thành phần"></nav>
 <div id="view">
 <div id="load">Đang tải thư viện 3D…</div>
-<div id="tip"></div>
+<div id="tip"></div><div id="mhint"></div>
 <div id="hud">
 <div class="btns">
 <button id="bAll" type="button">Toàn cầu dẫn</button>
@@ -110,6 +113,7 @@ dialog::backdrop{background:#000a}
 <button id="bFit" type="button">Căn khung nhìn</button>
 <button id="bWalk" type="button" aria-pressed="false">Đi vào bên trong</button>
 <button id="bCab" type="button">Tủ điện</button>
+<button id="bMeas" type="button" aria-pressed="false" title="Bấm 2 điểm trên mô hình để đo khoảng cách (Esc để thoát)">Đo khoảng cách</button>
 <button id="bHud" type="button" aria-expanded="true" title="Ẩn/hiện thanh trượt">▾ Thu gọn</button>
 </div>
 <label>Độ vươn ống <b id="vExt"></b><input id="ext" type="range" min="0" max="100" value="55"></label>
@@ -210,24 +214,28 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 // ---------- kích thước (ước lượng, m) ----------
 // tham số cầu (từ danh sách PBB qua ?n=&min=&max=&id=&model=); mặc định là cầu 3 ống mẫu
 const Q=new URLSearchParams(location.search),NT=Q.get('n')==='2'?2:3,RMIN=+Q.get('min')||0,RMAX=+Q.get('max')||0;
-// Kích thước chuẩn đo từ file IFC (Tekla) của nhà sản xuất, ở trạng thái vươn hết:
-//  A3-431 (3 ống, 22,5–43,1 m): ống A/B/C dài 16,2/14,6/15,5 m, rộng 1,75/2,13/2,52 m, sàn đến mái 2,3/2,6/2,9 m
-//  A2-383 (2 ống, 25,3–38,3 m): ống A 1,75 × 18,93 m, ống C (ngoài) 2,13 × 18,27 m
-//  chung: rotunda Ø≈2,6 m, sàn rotunda cao ≈6,75 m, đoạn chồng giữa 2 ống khi vươn hết ≈4,1 m, cabin rộng 3,8 m.
-// Loại khác chưa có IFC: chiều dài ống suy theo hành trình mỗi đoạn s (theo quy luật của 2 file IFC):
-//  3 ống: s=(max-min)/2, ống B = s+4,3; A = B+1,6; C = B+0,9   (A3-431: s=10,3 → 16,2/14,6/15,5)
-//  2 ống: s=max-min, ống C = s+5,27; A = C+0,66               (A2-383: s=13 → 18,93/18,27)
-const H0=6.75,RR=1.3,SS=RMIN&&RMAX>RMIN?(RMAX-RMIN)/(NT-1):(NT===3?10.3:13);
-const LB=+(SS+4.3).toFixed(2),LC=+(NT===3?LB+.9:SS+5.27).toFixed(2),LA=+(NT===3?LB+1.6:LC+.66).toFixed(2),L=LC;
-const fmt=v=>String(+(+v).toFixed(2)).replace('.',',');
-const IFC_TYPE=/A3-431/i.test(Q.get('model')||'')||(!Q.get('model')&&NT===3)?'A3-431':/A2-383/i.test(Q.get('model')||'')||(!Q.get('model')&&NT===2)?'A2-383':'';
+// Kích thước chế tạo các model cầu ống lồng tại Long Thành (file LTIA-PBB-KICH THUOC MODEL-20261220, mm → m).
+// Chung mọi model: rotunda dài × rộng 2,9515 × 2,64, cột rotunda cao 3,98 (mặt đất → đỉnh mặt bích, theo anh Andy); cabin 3,219 × 3,608 × 3,204;
+//  ống A rộng × cao 1,75 × 2,396; ống B 2,134 × 2,755; ống C 2,518 × 3,094 (cầu 2 ống: ống ngoài dùng tiết diện ống B).
+// Chiều dài từng ống theo model (A/B/C, m):
+const DIM={'A2-383':[18.393,18.274],'A3-340':[12.598,11.513,12.449],'A3-386':[14.123,13.038,13.974],'A3-404':[14.733,13.648,14.584],
+ 'A3-422':[15.343,14.258,15.194],'A3-431':[15.648,14.563,15.499],'A3-456':[16.868,15.783,16.719]};
+const MCODE=((Q.get('model')||'').match(/A[23]-\d{3}/i)||[''])[0].toUpperCase()||(NT===3?'A3-431':'A2-383');
+const COL=3.98,H0=COL+.54,RR=1.32,RHT=2.8,SS=RMIN&&RMAX>RMIN?(RMAX-RMIN)/(NT-1):(NT===3?10.3:13);
+// model không có trong bảng: suy theo hành trình s (3 ống: C=s+5,196, B=C−0,936, A=B+1,085; 2 ống: C=s+5,274, A=C+0,119; LB của cầu 2 ống chỉ dùng nội bộ)
+const DL=DIM[MCODE]&&DIM[MCODE].length===NT?DIM[MCODE]:null;
+const LC=DL?DL[NT-1]:+(NT===3?SS+5.196:SS+5.274).toFixed(3),
+ LB=NT===3?(DL?DL[1]:+(LC-.936).toFixed(3)):+(LC-.97).toFixed(3),
+ LA=DL?DL[0]:+(NT===3?LB+1.085:LC+.119).toFixed(3),L=LC;
+const fmt=v=>String(+(+v).toFixed(3)).replace('.',',');
 const STK=RMIN&&RMAX>RMIN?(RMAX-RMIN)/(NT-1):0;
 if(Q.get('embed')){$('back').remove();document.querySelector('header').style.display='none'}
 {const hb=$('bHud'),hud=$('hud'),setH=o=>{hud.classList.toggle('min',!o);hb.setAttribute('aria-expanded',o);hb.textContent=o?'▾ Thu gọn':'▸ Thanh trượt'};
  hb.onclick=()=>setH(hud.classList.contains('min'));if($('view').clientHeight<560)setH(false)}
 if(Q.get('id')){$('ttl').textContent=`${Q.get('id')} · ${NT} đoạn ống`;
  document.querySelector('header p').textContent=`${Q.get('model')||''} · vươn ${RMIN}–${RMAX} m · ${NT===3?'ống A/B/C dài ≈ '+LA+'/'+LB+'/'+LC:'ống A/C dài ≈ '+LA+'/'+LC} m · bấm vào chi tiết để xem danh mục linh kiện`}
-const T={A:{w:1.75,h:2.35,y:0,L:LA},B:{w:2.13,h:2.65,y:-.15,L:LB},C:NT===3?{w:2.52,h:2.95,y:-.3,L:LC}:{w:2.13,h:2.65,y:-.15,L:LC}};
+// h = chiều cao vách; cao ngoài (đáy sàn → đỉnh mái) = h + 0,26 = số trong bảng chế tạo
+const T={A:{w:1.75,h:2.396-.26,y:0,L:LA},B:{w:2.134,h:2.755-.26,y:-.17,L:LB},C:NT===3?{w:2.518,h:3.094-.26,y:-.34,L:LC}:{w:2.134,h:2.755-.26,y:-.17,L:LC}};
 const LIGHT='10-1';
 
 const root=new THREE.Group();scene.add(root);
@@ -278,28 +286,29 @@ C(root,'1-1','40',.8,.28,M.steel,0,H0-.42,0,'y','BEARING (ổ quay)',32);
 // thân rotunda quay theo cầu
 {const g=new THREE.Group();g.position.y=H0;slew.add(g);
  C(g,'1-1','F',RR,.2,M.floor,0,-.1,0,'y','Sàn rotunda',48);
- const arc=(a0,a1)=>new THREE.CylinderGeometry(RR,RR,2.6,40,1,true,a0*Math.PI/180,(a1-a0)*Math.PI/180);
- const curt=(geo,i,name)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xcfd3d7,side:THREE.DoubleSide,roughness:.55,metalness:.2}));m.position.y=1.3;g.add(m);m.userData.base=m.position.clone();m.userData.f='1-1';m.userData.i=i;m.userData.n=name;m.userData.mat=m.material;(reg['1-1']).push(m);all.push(m);
-  const pts=[];const a0=geo.parameters.thetaStart,al=geo.parameters.thetaLength;for(let k=0;k<=34;k++){const t=a0+al*k/34;pts.push(RR*1.005*Math.sin(t),-1.3,RR*1.005*Math.cos(t),RR*1.005*Math.sin(t),1.3,RR*1.005*Math.cos(t))}
+ const RH=RHT-.2;const arc=(a0,a1)=>new THREE.CylinderGeometry(RR,RR,RH,40,1,true,a0*Math.PI/180,(a1-a0)*Math.PI/180);
+ const curt=(geo,i,name)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xcfd3d7,side:THREE.DoubleSide,roughness:.55,metalness:.2}));m.position.y=RH/2;g.add(m);m.userData.base=m.position.clone();m.userData.f='1-1';m.userData.i=i;m.userData.n=name;m.userData.mat=m.material;(reg['1-1']).push(m);all.push(m);
+  const pts=[];const a0=geo.parameters.thetaStart,al=geo.parameters.thetaLength;for(let k=0;k<=34;k++){const t=a0+al*k/34;pts.push(RR*1.005*Math.sin(t),-RH/2,RR*1.005*Math.cos(t),RR*1.005*Math.sin(t),RH/2,RR*1.005*Math.cos(t))}
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const e=new THREE.LineSegments(lg,edgeMat);m.add(e);m.userData.edge=e;return m};
  curt(arc(150,270),'1','CURTAIN ASS\'Y (L) + CURTAIN SLAT');
  curt(arc(270,390),'3','CURTAIN ASS\'Y (R) + CURTAIN SLAT');
- C(g,'1-1','6',.2,2.6,M.steel,RR*.5-.05,1.3,-RR*.866+.12,'y','CURTAIN BARREL (L)');
- C(g,'1-1','7',.2,2.6,M.steel,RR*.5-.05,1.3,RR*.866-.12,'y','CURTAIN BARREL (R)');
- B(g,'1-1','31',.55,.25,.55,M.wall,RR*.5-.05,2.5,-RR*.866+.12,'CURTAIN COVER (L)');
- B(g,'1-1','32',.55,.25,.55,M.wall,RR*.5-.05,2.5,RR*.866-.12,'CURTAIN COVER (R)');
+ C(g,'1-1','6',.2,RH,M.steel,RR*.5-.05,RH/2,-RR*.866+.12,'y','CURTAIN BARREL (L)');
+ C(g,'1-1','7',.2,RH,M.steel,RR*.5-.05,RH/2,RR*.866-.12,'y','CURTAIN BARREL (R)');
+ B(g,'1-1','31',.55,.25,.55,M.wall,RR*.5-.05,RH-.1,-RR*.866+.12,'CURTAIN COVER (L)');
+ B(g,'1-1','32',.55,.25,.55,M.wall,RR*.5-.05,RH-.1,RR*.866-.12,'CURTAIN COVER (R)');
  B(g,'1-1','27',.5,.04,.5,M.steel,RR*.5-.05,.04,-RR*.866+.12,'CURTAIN PLATE (LL)');
  B(g,'1-1','28',.5,.04,.5,M.steel,RR*.5-.05,.04,RR*.866-.12,'CURTAIN PLATE (RL)');
  // khung cổng phía ống A
  // khung cổng phía ống A (theo mô hình CAD): hộp khung sâu ~1 m bao quanh miệng ống A, khung kín ốp đệm quanh ống,
  // dải ngang phía trên mặt trước, hai trụ hộp ốp hai bên tang rèm, mái chữ nhật kéo dài trùm lên khung
- {const X0=RR-.25,DP=1.0,X1=X0+DP,HZ=T.A.w/2+.38,HT=T.A.h+.45,tk=.08;
+ {const X0=RR-.25,DP=1.0,X1=X0+DP,HZ=T.A.w/2+.38,HT=RHT,tk=.08;
  for(const s of[-1,1]){B(g,'1-1','P',DP,HT,tk,M.wall,X0+DP/2,HT/2-.05,s*HZ,'Vách bên khung cổng');
   B(g,'1-1','P',.12,HT,.3,M.wall,X1-.06,HT/2-.05,s*(HZ-.15),'Trụ mặt trước khung cổng');
-  B(g,'1-1','P',.45,2.75,.42,M.steel,RR-.42,1.4,s*1.32,'Trụ hộp ốp tang rèm')}
+  B(g,'1-1','P',.45,RH+.15,.42,M.steel,RR-.42,(RH+.15)/2,s*1.32,'Trụ hộp ốp tang rèm')}
  B(g,'1-1','P',DP,tk,2*HZ,M.wall,X0+DP/2,HT-.05,0,'Tấm nóc khung cổng');
  B(g,'1-1','P',.12,.5,2*HZ,M.wall,X1-.06,HT-.3,0,'Dầm mặt trước khung cổng');
  B(g,'1-1','P',.03,.16,2*HZ-.5,M.trim,X1+.01,HT-.32,0,'Dải ngang mặt trước');
+ {const y0=T.A.y+T.A.h+.12,hh=HT-.55-y0;if(hh>.02)B(g,'1-1','P',.1,hh,2*HZ,M.wall,X1-.06,y0+hh/2,0,'Tấm ốp trên miệng ống A')}
  B(g,'1-1','P',.12,.14,2*HZ,M.wall,X1-.06,-.03,0,'Dầm dưới khung cổng');
  // khung đệm kín quanh ống A
  {const w=T.A.w+.16,h=T.A.h+.12,y=T.A.y-.06,t=.1;
@@ -312,19 +321,19 @@ C(root,'1-1','40',.8,.28,M.steel,0,H0-.42,0,'y','BEARING (ổ quay)',32);
  B(g,'1-1','R',DP+.75,.42,2*HZ+.12,M.roof,X0+DP/2-.32,HT,0,'Mái phần khung cổng');
  B(g,'1-1','R',DP+.85,.04,2*HZ+.3,M.wall,X0+DP/2-.32,HT+.25,0,'Tấm phủ mái (hắt nước)');
  for(const s of[-1,1])B(g,'1-1','R',.08,.06,.25,M.yellow,X0+.3,HT+.31,s*.6,'Móc cẩu');}
- B(g,'1-1','30',1.0,.08,1.0,M.wall,.6,3.25,0,'ROOF ACCESS COVER');
- B(g,'1-1','33',.4,.06,.4,M.steel,-.4,3.24,0,'COVER');
- B(g,'1-1','19',.5,.12,.25,M.steel,RR*.9-.2,2.45,0,'CEILING SUPPORT');
- C(g,'1-1','18',.06,.08,M.dark,RR*.9-.2,2.35,0,'z','CAM FOLLOWER, KRT40');
+ B(g,'1-1','30',1.0,.08,1.0,M.wall,.6,RHT+.25,0,'ROOF ACCESS COVER');
+ B(g,'1-1','33',.4,.06,.4,M.steel,-.4,RHT+.24,0,'COVER');
+ B(g,'1-1','19',.5,.12,.25,M.steel,RR*.9-.2,RH-.15,0,'CEILING SUPPORT');
+ C(g,'1-1','18',.06,.08,M.dark,RR*.9-.2,RH-.25,0,'z','CAM FOLLOWER, KRT40');
  B(g,'1-1','21',.25,.18,.25,M.dark,RR*.9-.3,.12,-1.1,'ADJUST ROLLER ASS\'Y');
  B(g,'1-1','21',.25,.18,.25,M.dark,RR*.9-.3,.12,1.1,'ADJUST ROLLER ASS\'Y');
  C(g,'1-1','9',.08,.15,M.dark,RR*.5-.3,.15,-RR*.866+.4,'y','CURTAIN SUPPORT ROLLER');
  C(g,'1-1','9',.08,.15,M.dark,RR*.5-.3,.15,RR*.866-.4,'y','CURTAIN SUPPORT ROLLER');
- C(g,'1-1','11',.07,.1,M.dark,RR*.5-.05,2.33,-RR*.866+.12,'y','BEARING UNIT, UCFL205D1');
- C(g,'1-1','11',.07,.1,M.dark,RR*.5-.05,2.33,RR*.866-.12,'y','BEARING UNIT, UCFL205D1');
+ C(g,'1-1','11',.07,.1,M.dark,RR*.5-.05,RH-.27,-RR*.866+.12,'y','BEARING UNIT, UCFL205D1');
+ C(g,'1-1','11',.07,.1,M.dark,RR*.5-.05,RH-.27,RR*.866-.12,'y','BEARING UNIT, UCFL205D1');
  C(g,'1-1','29',.04,.15,M.steel,RR*.9,.3,1.45,'x','HINGE PIN');
- C(g,LIGHT,'2',.12,.04,M.white,-.5,2.63,.5,'y','DOWN LIGHT (ROTUNDA)');
- C(g,LIGHT,'2',.12,.04,M.white,-.5,2.63,-.5,'y','DOWN LIGHT (ROTUNDA)');
+ C(g,LIGHT,'2',.12,.04,M.white,-.5,RH+.03,.5,'y','DOWN LIGHT (ROTUNDA)');
+ C(g,LIGHT,'2',.12,.04,M.white,-.5,RH+.03,-.5,'y','DOWN LIGHT (ROTUNDA)');
  B(g,LIGHT,'6',.3,.2,.15,M.white,-RR+.1,-.4,0,'FLOOD LIGHT');
 }
 
@@ -542,7 +551,9 @@ const guide=bar(dc,'3-1','19',V(0,1.7,.2),V(0,3,ZC),.08,M.steel,'CABLE GUIDE');
 // ---------- 4. CAB ----------
 const cabM=new THREE.Group();pitch.add(cabM);const cab=new THREE.Group();cabM.add(cab);const CF=1.75;
 // vỏ cabin cao ngang ống C
-const cabS=new THREE.Group();cab.add(cabS);cabS.scale.y=T.C.h/2.6;
+// thân cabin dựng theo mẫu 3,49 × 3,46 m, cao 3,26 m trên sàn → co giãn về kích thước chế tạo 3,219 × 3,608 × 3,204 m
+cab.scale.set(3.219/3.49,1,3.608/3.46);
+const cabS=new THREE.Group();cab.add(cabS);cabS.scale.y=(3.204-.22)/(3.26/(2.95/2.6));
 {const f='4-1';
  C(cab,f,'F',1.65,.22,M.floor,0,-.11,0,'y','Sàn cabin',48);
  B(cab,f,'F',1.75,.22,3.3,M.floor,.875,-.11,0,'Sàn cabin');
@@ -724,18 +735,18 @@ function navHTML(){let h='',s0=0;h+=`<button type="button" data-f="*" aria-press
 function infoHTML(){
  if(state.sel==='*'){$('info').innerHTML=`<h2>Toàn bộ cầu dẫn</h2><p class="en">Passenger boarding bridge, ${NT}-section telescoping type</p>
  <p>Chọn một Fig ở cột trái hoặc bấm vào chi tiết trên mô hình để xem riêng thành phần đó, bản vẽ gốc và danh mục linh kiện.</p>
- <table class="spec"><tr><th>Thông số kích thước</th><th>${IFC_TYPE?'Chuẩn IFC '+IFC_TYPE:'Suy từ IFC A3-431'}</th></tr>
+ <table class="spec"><tr><th>Thông số kích thước</th><th>${DL?'Kích thước chế tạo '+MCODE:'Suy theo hành trình'}</th></tr>
  ${RMIN?`<tr><td>Độ vươn (thu ngắn – vươn hết)</td><td>${fmt(RMIN)} – ${fmt(RMAX)} m</td></tr>`:''}
  <tr><td>Số đoạn ống</td><td>${NT}${NT===2?' (A trong, C ngoài mang cabin)':' (A, B, C)'}</td></tr>
  <tr><td>Hành trình mỗi đoạn ống</td><td>${fmt(SS)} m</td></tr>
- <tr><td>Ống A (rộng × cao × dài)</td><td>1,75 × 2,35 × ${fmt(LA)} m</td></tr>
- ${NT===3?`<tr><td>Ống B</td><td>2,13 × 2,65 × ${fmt(LB)} m</td></tr><tr><td>Ống C</td><td>2,52 × 2,95 × ${fmt(LC)} m</td></tr>`:`<tr><td>Ống C</td><td>2,13 × 2,65 × ${fmt(LC)} m</td></tr>`}
- <tr><td>Đoạn chồng giữa 2 ống khi vươn hết</td><td>≈ 4,1 m</td></tr>
- <tr><td>Rotunda</td><td>Ø ${fmt(RR*2)} m, sàn cao ≈${fmt(H0)} m (điển hình theo IFC, thực tế tùy cao độ sân đỗ từng bến)</td></tr>
- <tr><td>Cabin rộng</td><td>3,8 m</td></tr>
+ <tr><td>Ống A (dài × rộng × cao)</td><td>${fmt(LA)} × 1,75 × 2,396 m</td></tr>
+ ${NT===3?`<tr><td>Ống B</td><td>${fmt(LB)} × 2,134 × 2,755 m</td></tr><tr><td>Ống C</td><td>${fmt(LC)} × 2,518 × 3,094 m</td></tr>`:`<tr><td>Ống C</td><td>${fmt(LC)} × 2,134 × 2,755 m</td></tr>`}
+ <tr><td>Rotunda (dài × rộng)</td><td>2,952 × 2,64 m</td></tr>
+ <tr><td>Cột rotunda cao</td><td>3,98 m → sàn rotunda ≈${fmt(H0)} m</td></tr>
+ <tr><td>Cabin (dài × rộng × cao)</td><td>3,219 × 3,608 × 3,204 m</td></tr>
  <tr><td>Cao độ sàn cabin</td><td>1,8 – 5,5 m</td></tr>
  <tr><td>Quay rotunda / xoay cabin</td><td>±87,5° / trái 90°, phải 30°</td></tr></table>
- <p class="note">${IFC_TYPE?`Kích thước lấy từ file IFC (Tekla) của nhà sản xuất cho loại ${IFC_TYPE}.`:`Loại này chưa có file IFC: tiết diện ống, rotunda, cabin lấy theo A3-431; chiều dài ống suy từ độ vươn theo quy luật của A3-431 (ống B = hành trình + 4,3 m).`} Chi tiết nhỏ vẽ theo các Fig trong Section 05. Khối xám nhạt (cột, hành lang nhà ga) chỉ để tham khảo.</p>
+ <p class="note">${DL?`Kích thước theo bảng kích thước chế tạo các model cầu ống lồng Long Thành (20/12/2026).`:`Model này không có trong bảng kích thước chế tạo: tiết diện ống, rotunda, cabin lấy theo bảng; chiều dài ống suy từ độ vươn.`} Chi tiết nhỏ vẽ theo các Fig trong Section 05. Khối xám nhạt (cột, hành lang nhà ga) chỉ để tham khảo.</p>
  <p class="note">Màu cam đánh dấu chi tiết đang chọn trong bảng. Số chỉ mục màu cam trong bảng là chi tiết có trên mô hình.</p>`;return}
  const f=FIG[state.sel],rows=PARTS[f.id]||[],key=figKey(f.id),have=new Set((reg[key]||[]).map(m=>m.userData.i));
  $('info').innerHTML=`<h2>Fig. ${esc(f.id)} · ${esc(f.vi)}</h2><p class="en">${esc(f.en)} · mục ${f.s}. ${esc(SECT[f.s-1])}</p>
@@ -797,11 +808,12 @@ const isB=m=>{let o=m;while(o){if(o===tB)return true;o=o.parent}return false};
 let lastClick=null;
 function label(m){const f=m.userData.f;if(f===REF)return m.userData.n;const row=(PARTS[f]||[]).find(r=>r[0]===m.userData.i);return `Fig. ${f}${row?` · #${row[0]} ${row[2]}`:` · ${m.userData.n||''}`}`}
 let raf=0;
-renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const m=pick(e);if(!m){tip.style.display='none';return}
+renderer.domElement.addEventListener('pointermove',e=>{if(meas.on){measMove(e);return}if(e.pointerType!=='mouse')return;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const m=pick(e);if(!m){tip.style.display='none';return}
  const r=view.getBoundingClientRect();tip.textContent=label(m);tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-6)+'px';tip.style.top=(e.clientY-r.top+14)+'px'})});
 renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
 renderer.domElement.addEventListener('pointerdown',e=>downAt=[e.clientX,e.clientY]);
 renderer.domElement.addEventListener('pointerup',e=>{if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5)return;
+ if(meas.on){measClick(e);return}
  const same=lastClick&&Math.hypot(e.clientX-lastClick.x,e.clientY-lastClick.y)<6&&performance.now()-lastClick.t<4000;lastClick={x:e.clientX,y:e.clientY,t:performance.now(),n:same?lastClick.n+1:0};
  const m=pick({clientX:e.clientX,clientY:e.clientY,cycle:lastClick.n});if(!m||m.userData.f===REF)return;
  const f=m.userData.f,key=figKey(state.sel);const target=FIGS.find(x=>x.id===f)?f:state.sel;
@@ -811,10 +823,46 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!downAt||Math.hypot(e.cl
 
 var SP=document.documentElement.classList.contains('sp');
 if(SP){grid.material.vertexColors=false;grid.material.color.set(0x8a7cff);grid.material.opacity=.32;grid.material.needsUpdate=true}
+// ---------- đo khoảng cách ----------
+// bấm 2 điểm trên bề mặt mô hình (hoặc mặt đất) → đường đo + nhãn: khoảng cách thật, chênh cao, khoảng cách ngang
+const meas={on:false,a:null,items:[],grp:new THREE.Group(),prev:null};scene.add(meas.grp);
+const mMat=new THREE.MeshBasicMaterial({color:0xe8590c,depthTest:false}),mLine=new THREE.LineBasicMaterial({color:0xe8590c,depthTest:false}),mLine2=new THREE.LineDashedMaterial({color:0xe8590c,depthTest:false,dashSize:.15,gapSize:.1});
+const mDot=new THREE.SphereGeometry(1,16,12);
+function mPoint(e){const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
+ const cand=all.filter(m=>{if(!m.visible||(NT!==3&&isB(m)))return false;let o=m.parent;while(o){if(!o.visible)return false;o=o.parent}return true});cand.push(ground);
+ const h=ray.intersectObjects(cand,false)[0];return h?h.point.clone():null}
+function dot(p){const d=new THREE.Mesh(mDot,mMat);d.position.copy(p);d.renderOrder=10;d.userData.dot=1;meas.grp.add(d);return d}
+function seg(a,b,mat){const g=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(g,mat);l.renderOrder=10;if(mat===mLine2)l.computeLineDistances();meas.grp.add(l);return l}
+const f2=v=>v.toFixed(3).replace('.',',');
+function mText(a,b){const d=a.distanceTo(b),dy=Math.abs(b.y-a.y),dh=Math.hypot(b.x-a.x,b.z-a.z);return `${f2(d)} m<small>cao ${f2(dy)} · ngang ${f2(dh)}</small>`}
+function mLabel(a,b){const el=document.createElement('div');el.className='mlbl';el.innerHTML=mText(a,b);view.appendChild(el);return el}
+function measLabels(){if(!meas.grp.children.length)return;const r=renderer.domElement,w=r.clientWidth,h=r.clientHeight,v=new THREE.Vector3(),cd=camera.position;
+ for(const d of meas.grp.children)if(d.userData.dot){const s=Math.max(.02,d.position.distanceTo(cd)*.006);d.scale.setScalar(s)}
+ for(const it of [...meas.items,meas.prev].filter(Boolean)){v.copy(it.a).add(it.b).multiplyScalar(.5).project(camera);const vis=v.z<1&&v.z>-1;it.el.style.display=vis?'block':'none';if(vis){it.el.style.left=(v.x+1)/2*w+'px';it.el.style.top=(1-v.y)/2*h+'px'}}
+ renderer.render(scene,camera)}
+function clearPrev(){if(!meas.prev)return;meas.prev.el.remove();for(const o of meas.prev.objs)meas.grp.remove(o);meas.prev=null}
+function measMove(e){if(!meas.a)return;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{clearPrev();if(!meas.a)return;const p=mPoint(e);if(!p){render();return}
+ meas.prev={a:meas.a.p,b:p,objs:[seg(meas.a.p,p,mLine2),dot(p)],el:mLabel(meas.a.p,p)};meas.prev.el.style.opacity=.75;render()})}
+function measClick(e){const p=mPoint(e);if(!p)return;clearPrev();
+ if(!meas.a){meas.a={p,d:dot(p)};hint('Bấm điểm thứ hai. Esc để hủy điểm đang đo.')}
+ else{const a=meas.a.p;const objs=[meas.a.d,seg(a,p,mLine),dot(p)];
+  // tam giác vuông phụ: đoạn đứng và đoạn ngang
+  if(Math.abs(p.y-a.y)>.05&&Math.hypot(p.x-a.x,p.z-a.z)>.05){const c=new THREE.Vector3(p.x,a.y,p.z);objs.push(seg(a,c,mLine2),seg(c,p,mLine2))}
+  meas.items.push({a,b:p,objs,el:mLabel(a,p)});meas.a=null;mBtn();hint('Đã đo. Bấm tiếp 2 điểm để đo đoạn khác, hoặc bấm “Xóa phép đo”.')}
+ render()}
+function hint(t){const h=$('mhint');h.textContent=t;h.style.display=t?'block':'none'}
+function measClear(){clearPrev();for(const it of meas.items)it.el.remove();meas.items=[];meas.a=null;meas.grp.clear();mBtn();render()}
+function mBtn(){$('bMeas').textContent=!meas.on?'Đo khoảng cách':meas.items.length?'Xóa phép đo':'Thoát đo'}
+function measToggle(on){meas.on=on;const b=$('bMeas');b.setAttribute('aria-pressed',on);mBtn();
+ if(on){if(walk!==null)stopWalk();tip.style.display='none';renderer.domElement.style.cursor='crosshair';hint('Chế độ đo: bấm điểm thứ nhất trên mô hình hoặc mặt đất. Kéo chuột vẫn xoay được.')}
+ else{measClear();renderer.domElement.style.cursor='';hint('')}}
+$('bMeas').onclick=()=>{if(meas.on&&meas.items.length){measClear();hint('Đã xóa. Bấm 2 điểm để đo tiếp, hoặc bấm “Thoát đo”.');return}measToggle(!meas.on)};
+addEventListener('keydown',e=>{if(e.key!=='Escape'||!meas.on)return;if(meas.a){meas.grp.remove(meas.a.d);meas.a=null;clearPrev();hint('Đã hủy điểm. Bấm điểm thứ nhất.');render()}else measToggle(false)});
+
 function bg(){if(SP){scene.background=null;renderer.setClearColor(0,0);ground.material.color.set(0x141a4a);render();return}const c=getComputedStyle(view).backgroundColor;scene.background=new THREE.Color(c);const dark=new THREE.Color(c).getHSL({}).l<.3;ground.material.color.set(dark?0x24262a:0xc9ccd0);render()}
 new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);
-function render(){const below=camera.position.y<.3;ground.material.opacity=SP?(below?.05:.28):(below?.12:1);ground.material.transparent=SP||below;ground.material.depthWrite=!below;renderer.render(scene,camera)}
+function render(){const below=camera.position.y<.3;ground.material.opacity=SP?(below?.05:.28):(below?.12:1);ground.material.transparent=SP||below;ground.material.depthWrite=!below;renderer.render(scene,camera);measLabels()}
 controls.addEventListener('change',render);
 const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight,hh=$('hud').offsetHeight+12;renderer.setSize(w,h,false);camera.aspect=w/h;camera.setViewOffset(w,h,0,Math.min(hh,h*.4)/2,w,h);render()});ro.observe(view);ro.observe($('hud'));
 
