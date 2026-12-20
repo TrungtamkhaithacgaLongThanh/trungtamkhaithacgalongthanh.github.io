@@ -816,7 +816,7 @@ function home(){
   const T=(h,k,ti,sub,n,u,chips)=>`<a class="tile tic" href="#${h}"><div class="th">${ico(k,'tico')}<div><h3>${ti}</h3><p class="ts">${sub}</p></div></div><div class="n">${n} <small>${u}</small></div>${kp(chips)}</a>`;
   return `<h2>Chọn hệ thống</h2><p class="lead">${TH.length} thang, ${VD.length} vị trí VDGS, ${MAPS.length} bản vẽ.</p>
   <div class="tiles">
-  ${T('bhs','bhs','BHS','Xử lý hành lý',MAPS.length,'bản vẽ',()=>[[OM&&OM.docs?(Array.isArray(OM.docs)?OM.docs.length:Object.keys(OM.docs).length):0,'O&amp;M',0,'doc','tài liệu O&amp;M']])}
+  ${T('bhs','bhs','BHS','Xử lý hành lý',D.length.toLocaleString('vi'),'thiết bị',()=>[[EL.length,'tủ điện',0,'el','tủ/thiết bị điện'],[MAPS.length,'bản vẽ',0,'map','bản vẽ'],[OM&&OM.docs?(Array.isArray(OM.docs)?OM.docs.length:Object.keys(OM.docs).length):0,'O&amp;M',0,'doc','tài liệu O&amp;M']])}
   ${T('thang','thang','Thang','Máy · Cuốn · Bộ hành',TH.length,'thiết bị',()=>[[TH.filter(kdState).length,'kiểm định',1,'warn','cần chú ý kiểm định'],[TH.filter(t=>KD[t.k]&&KD[t.k].img).length,'GCN',0,'cert','có giấy chứng nhận kiểm định']])}
   ${T('ase','ase','ASE','Phục vụ tàu bay',PBST().length,'vị trí đỗ',()=>[[PB.length,'PBB',0,'pbb','cầu dẫn hành khách PBB'],[VD.length,'VDGS PTB',0,'vd','đầu dẫn đỗ VDGS tại nhà ga (PTB)'],[88,'VDGS Remote<span class="dsk"> stands</span>',0,'vd','đầu dẫn đỗ VDGS tại bãi đỗ xa (Remote stands)']])}
   ${T('hvac','hvac','HVAC','AHU · FCU · Quạt',HV.length.toLocaleString('vi'),'thiết bị',()=>[[HV.filter(r=>r.p&&r.p.length).length.toLocaleString('vi'),'vị trí',0,'pin','có vị trí trên bản vẽ'],[Object.keys(HVP).length,'bản vẽ',0,'map','trang bản vẽ cơ khí']])}
